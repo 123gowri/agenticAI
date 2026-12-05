@@ -2,30 +2,42 @@
 
 This guide deploys the API to Render and the Next.js frontend to Vercel. The app uses MongoDB Atlas for persistent data.
 
+## Project layout and commands
+
+- The repository root is an npm workspace with a root `package-lock.json`.
+- Backend/API: `apps/api`
+  - Build: `npm run build --workspace @agentflow/api`
+  - Start: `npm run start --workspace @agentflow/api`
+- Frontend: `apps/web`
+  - Build: `npm run build` from `apps/web`
+  - Start locally/self-hosted: `npm run start` from `apps/web` (Vercel runs the Next.js app for you)
+- The frontend reads `NEXT_PUBLIC_API_URL` in `apps/web/src/lib/api.ts`.
+- The API reads and validates its settings in `apps/api/src/config.ts`; CORS allows the exact origin in `WEB_ORIGIN`.
+- On Render, the API uses Render's `PORT` when `API_PORT` is not set and binds to `0.0.0.0`.
+
 ## Before you push
 
-1. Create a private GitHub repository (recommended) and open PowerShell in the project root.
-2. Confirm `.env` is ignored and the example file is not:
+1. Open PowerShell in the project root. This project is already initialized on `main` and tracks `origin/main`.
+2. Confirm `.env` is ignored and `.env.example` is not:
 
    ```powershell
-   git check-ignore .env
-   git check-ignore .env.example
+   git check-ignore -v .env
+   git check-ignore -q .env.example
+   if ($LASTEXITCODE -eq 0) { throw ".env.example must remain trackable." }
    ```
 
-   The first command should print `.env`; the second should report that `.env.example` is not ignored. Do not stage or push `.env`, `.env.local`, OAuth credentials, database connection strings, or API keys. If a secret has ever been committed, removing it from the latest commit is not enough: rotate it.
-3. This folder does not currently have a Git repository initialized. Initialize and push the source:
+   `.env` should show the matching ignore rule; `.env.example` should not be ignored. Do not stage or push `.env`, `.env.local`, OAuth credentials, database connection strings, or API keys. The project source was scanned for common hardcoded credential formats; no high-confidence credential literals were found. If a secret has ever been committed, removing it from the latest commit is not enough: rotate it.
+3. Review, commit, and push changes:
 
    ```powershell
-   git init
    git add .
    git status --short
+   git diff --cached --name-only
    git commit -m "Prepare AgentFlow AI for deployment"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-   git push -u origin main
+   git push origin main
    ```
 
-   Replace the GitHub URL with your repository URL. Review `git status --short` before committing and make sure no real environment or credential files are staged. If you have already initialized Git, skip `git init`; if `origin` already exists, update it with `git remote set-url origin ...` rather than adding it again.
+   Review the staged filenames before committing; no real environment or credential files should appear. If Git reports there is nothing to commit, continue with `git push origin main`. If setting up a different/new clone, create a private GitHub repository, run `git init`, add the GitHub URL with `git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git`, then push with `git push -u origin main`. If `origin` already exists, update it with `git remote set-url origin ...` instead.
 
 ## 1. Deploy the API on Render
 
@@ -40,7 +52,7 @@ This guide deploys the API to Render and the Next.js frontend to Vercel. The app
    | Start Command | `npm run start --workspace @agentflow/api` |
    | Health Check Path | `/health` |
 
-   Use a supported Node.js version (20.9 or newer; Node 22 LTS is recommended). The API listens on Render's assigned `PORT` and binds to `0.0.0.0`.
+   Set Render's `NODE_VERSION` to `22.22.0` (or another tested supported release at least 20.9). `NODE_VERSION` selects Render's Node runtime; it is not read by the application. The API listens on Render's assigned `PORT` and binds to `0.0.0.0`.
 3. Add these environment variables in **Render → Environment**. Enter secret values directly in Render; never put production values in Git.
 
    | Variable | Value |
