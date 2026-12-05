@@ -1,0 +1,19 @@
+{
+  "name": "agentflow-ai",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace @agentflow/api",
+    "dev:web": "npm run dev --workspace @agentflow/web",
+    "build": "npm run build --workspace @agentflow/api && npm run build --workspace @agentflow/web",
+    "typecheck": "npm run typecheck --workspace @agentflow/api && npm run typecheck --workspace @agentflow/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3"
+  }
+}
